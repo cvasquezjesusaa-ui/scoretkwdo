@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Marcador Taekwondo</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #0e0e0e; color: white; display: flex; flex-direction: column; align-items: center; padding: 10px; }
+    .scoreboard { display: flex; justify-content: space-between; width: 100%; max-width: 900px; background: #1e1e1e; border-radius: 12px; overflow: hidden; margin-bottom: 15px; }
+    .player { width: 30%; padding: 10px; text-align: center; }
+    .player.red { background: linear-gradient(#b71c1c, #7f0000); }
+    .player.blue { background: linear-gradient(#0d47a1, #002171); }
+    .player h2 { font-size: 1.3rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .score { font-size: 5rem; font-weight: bold; }
+    .gj { font-size: 0.9rem; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 5px; }
+    .round-wins { font-size: 0.9rem; margin-top: 5px; }
+    .timer-box { width: 40%; background: #000; display: flex; flex-direction: column; align-items: center; padding: 10px; }
+    .timer { font-size: 4rem; color: #00fff7; cursor: pointer; }
+    .round-label { font-size: 1rem; margin-top: 5px; color: #ccc; }
+    .round-number { font-size: 1.6rem; font-weight: bold; margin-bottom: 15px; }
+    .main-buttons, .point-controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+    .btn { padding: 14px 24px; font-size: 1.2rem; border: none; border-radius: 6px; cursor: pointer; color: white; }
+    .red-btn { background: #d32f2f; }
+    .blue-btn { background: #1976d2; }
+    .grey-btn { background: #444; }
+    .yellow-btn { background: #ffeb3b; color: #000; }
+    .green-btn { background: #4caf50; }
+    .dialog-title { font-size: 1.4rem; margin-bottom: 10px; }
+    dialog { background: #222; border: none; border-radius: 10px; padding: 20px; color: white; }
+    dialog::backdrop { background: rgba(0,0,0,0.6); }
+    #kyeshiDialog { background: #ffeb3b; color: black; text-align: center; }
+    #kyeshiTime { font-size: 2.5rem; margin-top: 10px; }
+
+    /* Estilos para las banderas */
+    .flag-img {
+      width: 28px;
+      height: 20px;
+      border-radius: 3px;
+      object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    /* Advertencia visual: botón GJ en modo negativo */
+    .minus-mode button[onclick^="addGJ"] {
+      background-color: orange;
+      color: black;
+    }
+
+    .ad-btn {
+      background-color: orange;
+      color: white;
+      font-weight: bold;
+      margin: 4px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      border: none;
+    }
+
+    .ad-options {
+      margin-top: 4px;
+    }
+    .ad-options button {
+      background-color: #444;
+      color: white;
+      margin: 2px;
+      padding: 2px 6px;
+      font-size: 0.8rem;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Estilos para el diálogo de configuración */
+    #configDialog label {
+      display: block;
+      margin: 10px 0;
+    }
+
+    #configDialog input, #configDialog select {
+      margin-left: 10px;
+      padding: 5px;
+      border-radius: 4px;
+      border: 1px solid #555;
+      background: #333;
+      color: white;
+    }
+
+    #configDialog button {
+      margin: 10px 5px;
+      padding: 8px 16px;
+      background: #555;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #configDialog button:hover {
+      background: #666;
+    }
+
+    /* Estilo para los botones de diálogo */
+    dialog button {
+      margin: 5px;
+      padding: 8px 16px;
+      background: #555;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    dialog button:hover {
+      background: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="scoreboard">
+    <div class="player red">
+      <h2>
+        <img id="red-flag" class="flag-img" src="https://flagcdn.com/w40/pe.png" alt="PE"/>
+        <span id="red-name">Rojo</span>
+      </h2>
+      <div class="score" id="score-red">0</div>
+      <div class="gj" id="gj-red">GJ: 0</div>
+      <div class="round-wins" id="rounds-red">Rounds Ganados: 0</div>
+    </div>
+    <div class="timer-box">
+      <div class="round-label">Round</div>
+      <div class="round-number" id="round-number">1</div>
+      <div class="timer" id="combat-timer" onclick="toggleTimer()">02:00</div>
+    </div>
+    <div class="player blue">
+      <h2>
+        <img id="blue-flag" class="flag-img" src="https://flagcdn.com/w40/pe.png" alt="PE"/>
+        <span id="blue-name">Azul</span>
+      </h2>
+      <div class="score" id="score-blue">0</div>
+      <div class="gj" id="gj-blue">GJ: 0</div>
+      <div class="round-wins" id="rounds-blue">Rounds Ganados: 0</div>
+    </div>
+  </div>
+
+  <div class="main-buttons">
+    <button class="btn yellow-btn" onclick="openKyeshi()">KYESHI</button>
+    <button class="btn grey-btn" onclick="toggleMinusMode()">+ / −</button>
+    <button class="btn grey-btn" onclick="openDialog('config')">Configuración</button>
+    <button class="btn grey-btn" onclick="openDialog('round')">Siguiente Round</button>
+    <button class="btn grey-btn" onclick="openDialog('final')">Finalizar Combate</button>
+  </div>
+
+  <div class="point-controls" id="point-buttons">
+    <button class="btn red-btn plus" onclick="addPoints('red', 1)">+1</button>
+    <button class="btn red-btn plus" onclick="addPoints('red', 2)">+2</button>
+    <button class="btn red-btn plus" onclick="addPoints('red', 3)">+3</button>
+    <button class="ad-btn" onclick="openADModal('red')">AD Rojo</button>
+    <button class="btn red-btn" onclick="addGJ('red')">GJ</button>
+
+    <button class="btn blue-btn plus" onclick="addPoints('blue', 1)">+1</button>
+    <button class="btn blue-btn plus" onclick="addPoints('blue', 2)">+2</button>
+    <button class="btn blue-btn plus" onclick="addPoints('blue', 3)">+3</button>
+    <button class="ad-btn" onclick="openADModal('blue')">AD Azul</button>
+    <button class="btn blue-btn" onclick="addGJ('blue')">GJ</button>
+  </div>
+
+  <!-- Modal AD -->
+  <dialog id="adModal">
+    <div class="dialog-title">Selecciona tipo de AD</div>
+    <p id="adModalPlayer" style="display:none;"></p>
+    <button onclick="addADPointModal('P')">+2 Peto</button>
+    <button onclick="addADPointModal('C')">+2 Cabeza</button>
+    <button onclick="closeDialog('adModal')">Cancelar</button>
+  </dialog>
+
+  <!-- Otros diálogos -->
+  <dialog id="kyeshiDialog">
+    <div class="dialog-title">Tiempo Médico (Kyeshi)</div>
+    <div id="kyeshiTime">01:00</div>
+    <button onclick="closeKyeshi()">Cerrar</button>
+  </dialog>
+
+  <dialog id="configDialog">
+    <div class="dialog-title">Configuración</div>
+    <label>Duración Round (segundos): <input id="roundDuration" type="number" value="120"/></label>
+    <label>Límite de GJ: <input id="gjLimit" type="number" value="5"/></label>
+    <label>Descanso entre rounds (segundos): <input id="breakTime" type="number" value="30"/></label>
+    <label>Nombre Rojo: <input id="nameRed" placeholder="Rojo" type="text"/></label>
+    <label>Bandera Rojo: 
+      <select id="flagRed">
+        <option value="pe">🇵🇪 Perú</option>
+        <option value="kr">🇰🇷 Corea del Sur</option>
+        <option value="us">🇺🇸 Estados Unidos</option>
+        <option value="jp">🇯🇵 *****ón</option>
+        <option value="br">🇧🇷 Brasil</option>
+        <option value="mx">🇲🇽 México</option>
+        <option value="ar">🇦🇷 Argentina</option>
+        <option value="co">🇨🇴 Colombia</option>
+        <option value="cl">🇨🇱 Chile</option>
+        <option value="ve">🇻🇪 Venezuela</option>
+        <option value="ec">🇪🇨 Ecuador</option>
+        <option value="bo">🇧🇴 Bolivia</option>
+        <option value="py">🇵🇾 Paraguay</option>
+        <option value="uy">🇺🇾 Uruguay</option>
+        <option value="es">🇪🇸 España</option>
+        <option value="fr">🇫🇷 Francia</option>
+        <option value="de">🇩🇪 Alemania</option>
+        <option value="it">🇮🇹 Italia</option>
+        <option value="gb">🇬🇧 Reino Unido</option>
+        <option value="ca">🇨🇦 Canadá</option>
+        <option value="au">🇦🇺 Australia</option>
+        <option value="cn">🇨🇳 China</option>
+        <option value="th">🇹🇭 Tailandia</option>
+        <option value="ir">🇮🇷 Irán</option>
+        <option value="tr">🇹🇷 Turquía</option>
+        <option value="ru">🇷🇺 Rusia</option>
+      </select>
+    </label>
+    <label>Nombre Azul: <input id="nameBlue" placeholder="Azul" type="text"/></label>
+    <label>Bandera Azul: 
+      <select id="flagBlue">
+        <option value="pe">🇵🇪 Perú</option>
+        <option value="kr">🇰🇷 Corea del Sur</option>
+        <option value="us">🇺🇸 Estados Unidos</option>
+        <option value="jp">🇯🇵 *****ón</option>
+        <option value="br">🇧🇷 Brasil</option>
+        <option value="mx">🇲🇽 México</option>
+        <option value="ar">🇦🇷 Argentina</option>
+        <option value="co">🇨🇴 Colombia</option>
+        <option value="cl">🇨🇱 Chile</option>
+        <option value="ve">🇻🇪 Venezuela</option>
+        <option value="ec">🇪🇨 Ecuador</option>
+        <option value="bo">🇧🇴 Bolivia</option>
+        <option value="py">🇵🇾 Paraguay</option>
+        <option value="uy">🇺🇾 Uruguay</option>
+        <option value="es">🇪🇸 España</option>
+        <option value="fr">🇫🇷 Francia</option>
+        <option value="de">🇩🇪 Alemania</option>
+        <option value="it">🇮🇹 Italia</option>
+        <option value="gb">🇬🇧 Reino Unido</option>
+        <option value="ca">🇨🇦 Canadá</option>
+        <option value="au">🇦🇺 Australia</option>
+        <option value="cn">🇨🇳 China</option>
+        <option value="th">🇹🇭 Tailandia</option>
+        <option value="ir">🇮🇷 Irán</option>
+        <option value="tr">🇹🇷 Turquía</option>
+        <option value="ru">🇷🇺 Rusia</option>
+      </select>
+    </label>
+    <button onclick="applyConfig()">Aplicar</button>
+    <button onclick="closeDialog('configDialog')">Cancelar</button>
+  </dialog>
+
+  <dialog id="roundDialog">
+    <div class="dialog-title">Siguiente Round</div>
+    <p>¿Mantener puntaje o reiniciar?</p>
+    <button onclick="nextRound(true)">Mantener</button>
+    <button onclick="nextRound(false)">Reiniciar</button>
+    <button onclick="closeDialog('roundDialog')">Cancelar</button>
+  </dialog>
+
+  <dialog id="finalDialog">
+    <div class="dialog-title">Finalizar Combate</div>
+    <p>Selecciona opción:</p>
+    <button onclick="finalizeMatch('normal')">Opción Normal</button>
+    <button onclick="finalizeMatch('illegal')">Illegal Action Win</button>
+    <button onclick="closeDialog('finalDialog')">Cancelar</button>
+  </dialog>
+
+  <script>
+let historial = [];
+let roundDuration = 120;
+let timer = roundDuration;
+let interval;
+let isRunning = false;
+let currentRound = 1;
+let scores = { red: 0, blue: 0 };
+let gjCount = { red: 0, blue: 0 };
+let gjLimit = 5;
+let minusMode = false;
+let roundsWon = { red: 0, blue: 0 };
+let selectedADPlayer = "";
+let restDuration = 30;
+
+// TIMER PRINCIPAL
+function toggleTimer() {
+  if (isRunning) {
+    clearInterval(interval);
+    isRunning = false;
+  } else {
+    interval = setInterval(() => {
+      if (timer > 0) {
+        timer--;
+        updateTimer();
+      } else {
+        clearInterval(interval);
+        isRunning = false;
+        alert("Fin del round");
+      }
+    }, 1000);
+    isRunning = true;
+  }
+}
+
+function updateTimer() {
+  const minutes = Math.floor(timer / 60).toString().padStart(2, '0');
+  const seconds = (timer % 60).toString().padStart(2, '0');
+  document.getElementById('combat-timer').textContent = `${minutes}:${seconds}`;
+}
+
+// PUNTOS NORMALES
+function addPoints(player, value) {
+  const tipo = value === 3 ? "cabeza" : value === 2 ? "peto" : "puño";
+  if (minusMode) {
+    scores[player] = Math.max(0, scores[player] - value);
+  } else {
+    scores[player] += value;
+    historial.push({ tipo: tipo, competidor: player, round: currentRound, tiempo: getCurrentTime() });
+  }
+  updateScores();
+}
+
+// GJ
+function addGJ(player) {
+  const opponent = player === 'red' ? 'blue' : 'red';
+  if (minusMode) {
+    gjCount[player] = Math.max(0, gjCount[player] - 1);
+    scores[opponent] = Math.max(0, scores[opponent] - 1);
+  } else {
+    gjCount[player]++;
+    scores[opponent]++;
+    historial.push({ tipo: "GJ", competidor: player, round: currentRound, tiempo: getCurrentTime() });
+    if (gjCount[player] >= gjLimit) {
+      const ganadorGJ = opponent === 'red' ? 'Rojo' : 'Azul';
+      showConfirmGJModal(ganadorGJ, player);
+      return;
+    }
+  }
+  updateScores();
+  document.getElementById(`gj-${player}`).textContent = `GJ: ${gjCount[player]}`;
+}
+
+// ACTUALIZAR PUNTAJE
+function updateScores() {
+  document.getElementById('score-red').textContent = scores.red;
+  document.getElementById('score-blue').textContent = scores.blue;
+}
+
+// MODOS Y VISUALES
+function toggleMinusMode() {
+  minusMode = !minusMode;
+  document.body.classList.toggle("minus-mode", minusMode);
+  document.querySelectorAll(".point-controls .btn.plus").forEach(btn => {
+    const val = parseInt(btn.textContent.replace(/[^0-9]/g, ""));
+    btn.textContent = minusMode ? `−${val}` : `+${val}`;
+  });
+  document.querySelectorAll("[onclick^='addGJ']").forEach(btn => {
+    btn.textContent = minusMode ? "−GJ" : "GJ";
+  });
+}
+
+// DIALOGOS GENERALES
+function openDialog(id) {
+  document.getElementById(id + 'Dialog').showModal();
+}
+function closeDialog(id) {
+  document.getElementById(id).close();
+}
+
+// CONFIGURACIÓN
+function applyConfig() {
+  const newTime = parseInt(document.getElementById('roundDuration').value);
+  const newGJ = parseInt(document.getElementById('gjLimit').value);
+  const nameRed = document.getElementById('nameRed').value.trim();
+  const nameBlue = document.getElementById('nameBlue').value.trim();
+  const flagRed = document.getElementById('flagRed').value;
+  const flagBlue = document.getElementById('flagBlue').value;
+
+  if (!isNaN(newTime) && newTime > 0) {
+    roundDuration = newTime;
+    timer = roundDuration;
+    updateTimer();
+  }
+  if (!isNaN(newGJ)) gjLimit = newGJ;
+  const newBreak = parseInt(document.getElementById('breakTime').value);
+  if (!isNaN(newBreak)) restDuration = newBreak;
+
+  // Actualizar banderas con imágenes
+  document.getElementById('red-flag').src = `https://flagcdn.com/w40/${flagRed}.png`;
+  document.getElementById('blue-flag').src = `https://flagcdn.com/w40/${flagBlue}.png`;
+
+  if (nameRed) {
+    document.getElementById('red-name').textContent = nameRed;
+  }
+  if (nameBlue) {
+    document.getElementById('blue-name').textContent = nameBlue;
+  }
+  closeDialog('configDialog');
+}
+
+// ROUND Y COMBATE
+function nextRound(keepScore) {
+  if (!keepScore) {
+    if (scores.red > scores.blue) {
+      roundsWon.red++;
+      showRoundWinner("Rojo");
+    } else if (scores.blue > scores.red) {
+      roundsWon.blue++;
+      showRoundWinner("Azul");
+    } else {
+      showRoundWinner("Empate");
+    }
+  }
+  document.getElementById('rounds-red').textContent = `Rounds Ganados: ${roundsWon.red}`;
+  document.getElementById('rounds-blue').textContent = `Rounds Ganados: ${roundsWon.blue}`;
+  if (roundsWon.red === 2 || roundsWon.blue === 2) {
+    const ganador = roundsWon.red === 2 ? 'Rojo' : 'Azul';
+    showMatchWinner(ganador);
+    disablePointButtons();
+    return;
+  }
+  currentRound++;
+  document.getElementById('round-number').textContent = currentRound;
+  timer = roundDuration;
+  updateTimer();
+  if (!keepScore) {
+    scores.red = 0;
+    scores.blue = 0;
+    updateScores();
+  }
+  closeDialog('roundDialog');
+}
+
+function finalizeMatch(type) {
+  let winner;
+  if (type === 'illegal') {
+    winner = scores.red > scores.blue ? 'Azul' : 'Rojo';
+  } else {
+    winner = scores.red === scores.blue ? 'Empate' : (scores.red > scores.blue ? 'Rojo' : 'Azul');
+  }
+  alert(`Ganador: ${winner}`);
+  resetMatch();
+}
+
+function resetMatch() {
+  scores = { red: 0, blue: 0 };
+  gjCount = { red: 0, blue: 0 };
+  roundsWon = { red: 0, blue: 0 };
+  currentRound = 1;
+  timer = roundDuration;
+  updateTimer();
+  updateScores();
+  document.getElementById('gj-red').textContent = 'GJ: 0';
+  document.getElementById('gj-blue').textContent = 'GJ: 0';
+  document.getElementById('round-number').textContent = currentRound;
+  document.getElementById('rounds-red').textContent = 'Rounds Ganados: 0';
+  document.getElementById('rounds-blue').textContent = 'Rounds Ganados: 0';
+  // Rehabilitar botones
+  document.querySelectorAll('.point-controls button').forEach(btn => btn.disabled = false);
+}
+
+// KYESHI
+function openKyeshi() {
+  clearInterval(interval);
+  isRunning = false;
+  document.getElementById("kyeshiTime").textContent = "01:00";
+  let seconds = 60;
+  document.getElementById("kyeshiDialog").showModal();
+  const kyeshiInterval = setInterval(() => {
+    if (seconds > 0) {
+      seconds--;
+      const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      document.getElementById("kyeshiTime").textContent = `${m}:${s}`;
+    } else {
+      clearInterval(kyeshiInterval);
+      closeKyeshi();
+    }
+  }, 1000);
+}
+function closeKyeshi() {
+  closeDialog("kyeshiDialog");
+}
+
+// AD PUNTOS
+function openADModal(player) {
+  selectedADPlayer = player;
+  document.getElementById("adModal").showModal();
+}
+function addADPointModal(tipoZona) {
+  const tipo = tipoZona === 'P' ? 'AD_Peto' : 'AD_Cabeza';
+  scores[selectedADPlayer] += 2;
+  historial.push({ tipo: tipo, competidor: selectedADPlayer, round: currentRound, tiempo: getCurrentTime() });
+  updateScores();
+  closeDialog("adModal");
+}
+
+// EXTRA
+function getCurrentTime() {
+  const now = new Date();
+  return now.toLocaleTimeString();
+}
+function showRoundWinner(winner) {
+  const messageBox = document.createElement('div');
+  messageBox.textContent = winner === 'Empate' ? 'El round terminó en empate.' : `¡${winner} ganó este round!`;
+  Object.assign(messageBox.style, {
+    position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)',
+    background: '#333', color: '#fff', padding: '15px 30px', borderRadius: '10px',
+    zIndex: '9999', fontSize: '20px', boxShadow: '0 0 15px rgba(0,0,0,0.3)'
+  });
+  document.body.appendChild(messageBox);
+  setTimeout(() => document.body.removeChild(messageBox), 3000);
+}
+function showMatchWinner(nombre) {
+  const winnerBox = document.createElement('div');
+  winnerBox.textContent = `¡${nombre} gana el combate por mejor de 3 rounds!`;
+  Object.assign(winnerBox.style, {
+    position: 'fixed', top: '30%', left: '50%', transform: 'translateX(-50%)',
+    background: '#28a745', color: 'white', padding: '20px 40px', borderRadius: '15px',
+    fontSize: '24px', boxShadow: '0 0 20px rgba(0,0,0,0.4)', zIndex: '10000'
+  });
+  document.body.appendChild(winnerBox);
+  setTimeout(() => document.body.removeChild(winnerBox), 5000);
+}
+function disablePointButtons() {
+  document.querySelectorAll('.point-controls button').forEach(btn => btn.disabled = true);
+}
+
+function showConfirmGJModal(nombre, penalizado) {
+  const modal = document.createElement('div');
+  modal.id = "confirmGJModal";
+  modal.style = "position:fixed;top:30%;left:50%;transform:translateX(-50%);background:#222;color:white;padding:20px;border-radius:10px;z-index:9999;text-align:center;";
+  modal.innerHTML = `
+    <p><b>${nombre} gana por GJ</b></p>
+    <button onclick="confirmGJWin()">Confirmar</button>
+    <button onclick="undoLastGJ('${penalizado}')">Anular GJ</button>
+  `;
+  document.body.appendChild(modal);
+}
+
+function confirmGJWin() {
+  closeGJModal();
+  startRestPeriod();
+}
+
+function undoLastGJ(player) {
+  gjCount[player] = Math.max(0, gjCount[player] - 1);
+  const opponent = player === 'red' ? 'blue' : 'red';
+  scores[opponent] = Math.max(0, scores[opponent] - 1);
+  updateScores();
+  document.getElementById(`gj-${player}`).textContent = `GJ: ${gjCount[player]}`;
+  closeGJModal();
+}
+
+function closeGJModal() {
+  const modal = document.getElementById("confirmGJModal");
+  if (modal) modal.remove();
+}
+
+function startRestPeriod() {
+  let restTime = restDuration;
+  const restBox = document.createElement('div');
+  restBox.id = "restModal";
+  restBox.style = "position:fixed;top:0;left:0;width:100%;height:100%;background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:10000;";
+  restBox.innerHTML = `
+    <div style="color:#00fff7;font-size:4rem;font-weight:bold;">DESCANSO</div>
+    <div id="restTimer" style="color:white;font-size:3rem;">${restTime}</div>
+  `;
+  document.body.appendChild(restBox);
+
+  const intervalRest = setInterval(() => {
+    restTime--;
+    document.getElementById("restTimer").textContent = restTime;
+    if (restTime <= 0) {
+      clearInterval(intervalRest);
+      document.getElementById("restModal").remove();
+      nextRound(false);
+    }
+  }, 1000);
+}
+
+updateTimer();
+  </script>
+</body>
+</html>
